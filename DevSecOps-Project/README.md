@@ -19,7 +19,8 @@ sudo apt-get update
 sudo apt-get install docker.io -y
 sudo usermod -aG docker $USER  # Replace with your system's username, e.g., 'ubuntu'
 newgrp docker
-sudo chmod 777 /var/run/docker.sock
+# Do not 'chmod 777 /var/run/docker.sock': it gives every local user and
+# process root-equivalent control of the host. Group membership is enough.
 Build and run your application using Docker containers:
 
 docker build -t netflix .
