@@ -1,12 +1,13 @@
+import ipaddress
+import os
+import sys
+
 import boto3
 from botocore.exceptions import BotoCoreError, ClientError
 
-# Create a session using your AWS credentials
-aws_session = boto3.Session(
-    aws_access_key_id='YOUR_ACCESS_KEY',
-    aws_secret_access_key='YOUR_SECRET_KEY',
-    region_name='us-west-2'
-)
+# Credentials come from the standard AWS chain (environment variables,
+# ~/.aws/credentials, SSO or an instance role). Never hardcode access keys.
+aws_session = boto3.Session(region_name=os.environ.get('AWS_REGION', 'us-west-2'))
 
 # Create an EC2 resource object using the AWS session
 ec2_resource = aws_session.resource('ec2')
@@ -21,14 +22,22 @@ def create_security_group(group_name, description):
             Description=description
         )
         print(f'Security Group Created {security_group.id} in vpc {security_group.vpc_id}.')
-    except ClientError as e:
+        return security_group
+    except (BotoCoreError, ClientError) as e:
         print(f'Error: {e}')
-    return security_group
+        return None
 
-def add_inbound_rule_to_sg(security_group):
+def add_inbound_rule_to_sg(security_group, cidr):
     """
-    Add inbound rule to security group
+    Allow SSH (TCP 22) into the security group from one trusted CIDR only.
     """
+    network = ipaddress.ip_network(cidr, strict=False)
+    if network.prefixlen == 0:
+        raise ValueError('Refusing to open SSH to the whole internet; pass a specific CIDR such as 203.0.113.10/32')
+    if network.version == 6:
+        ranges = {'Ipv6Ranges': [{'CidrIpv6': str(network), 'Description': 'SSH from trusted network'}]}
+    else:
+        ranges = {'IpRanges': [{'CidrIp': str(network), 'Description': 'SSH from trusted network'}]}
     try:
         data = security_group.authorize_ingress(
             IpPermissions=[
@@ -36,14 +45,19 @@ def add_inbound_rule_to_sg(security_group):
                     'IpProtocol': 'tcp',
                     'FromPort': 22,
                     'ToPort': 22,
-                    'IpRanges': [{'CidrIp': '0.0.0.0/0'}]
+                    **ranges,
                 }
             ]
         )
         print('Ingress Successfully Set %s' % data)
-    except ClientError as e:
+    except (BotoCoreError, ClientError) as e:
         print(f'Error: {e}')
 
-# Usage
-sg = create_security_group("test_sg", "Test security group")
-add_inbound_rule_to_sg(sg)
+# Usage: ALLOWED_SSH_CIDR=203.0.113.10/32 python aws_security_group_manager.py
+if __name__ == '__main__':
+    allowed_cidr = os.environ.get('ALLOWED_SSH_CIDR')
+    if not allowed_cidr:
+        sys.exit('Set ALLOWED_SSH_CIDR to the network that may use SSH, e.g. 203.0.113.10/32')
+    sg = create_security_group("test_sg", "Test security group")
+    if sg is not None:
+        add_inbound_rule_to_sg(sg, allowed_cidr)
