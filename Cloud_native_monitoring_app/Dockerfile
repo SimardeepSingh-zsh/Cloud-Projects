@@ -1,5 +1,5 @@
 # Use the official Python image as the base image
-FROM python:3.9-slim-buster
+FROM python:3.12-slim
 
 # Set the working directory in the container
 WORKDIR /app
@@ -14,6 +14,10 @@ COPY . .
 
 # Set the environment variables for the Flask app
 ENV FLASK_RUN_HOST=0.0.0.0
+
+# Run as an unprivileged user
+RUN useradd --system --uid 10001 --no-create-home appuser
+USER appuser
 
 # Expose the port on which the Flask app will run
 EXPOSE 5000
