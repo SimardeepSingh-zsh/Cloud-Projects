@@ -14,5 +14,15 @@ resource "aws_instance" "example_ec2" {
   subnet_id     = aws_subnet.example_subnet[0].id
   security_groups = [aws_security_group.example_sg.id]
 
+  # Require IMDSv2 tokens so an SSRF bug cannot read instance credentials.
+  metadata_options {
+    http_endpoint = "enabled"
+    http_tokens   = "required"
+  }
+
+  root_block_device {
+    encrypted = true
+  }
+
   // Add additional configurations (e.g., user data, instance tags) here
 }
