@@ -1,19 +1,19 @@
-# Use a Python base image
-FROM python:3.9-slim
+FROM python:3.12-slim
 
-# Set environment variables
-ENV PYTHONDONTWRITEBYTECODE 1
-ENV PYTHONUNBUFFERED 1
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1
 
-# Set working directory
 WORKDIR /app
 
-# Install dependencies
 COPY requirements.txt /app/
-RUN pip install --upgrade pip && pip install -r requirements.txt
+RUN pip install --no-cache-dir -r requirements.txt
 
-# Copy app files
-COPY . /app/
+COPY app.py /app/
 
-# Set permissions and run the app
+# Run as an unprivileged user that can write the SQLite database in /app/instance
+RUN useradd --system --uid 10001 --no-create-home appuser \
+    && mkdir -p /app/instance && chown appuser /app/instance
+USER appuser
+
+EXPOSE 5000
 CMD ["python", "app.py"]
