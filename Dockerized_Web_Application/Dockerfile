@@ -1,17 +1,24 @@
 # Use an official Python runtime as a parent image
-FROM python:3.7-slim
+FROM python:3.12-slim
 
 # Set the working directory in the container to /app
 WORKDIR /app
 
-# Add the current directory contents into the container at /app
-ADD . /app
-
 # Install any needed packages specified in requirements.txt
-RUN pip install --trusted-host pypi.python.org -r requirements.txt
+COPY requirements.txt /app/
+RUN pip install --no-cache-dir -r requirements.txt
 
-# Make port 80 available to the world outside this container
-EXPOSE 80
+# Copy the application code
+COPY main.py /app/
 
-# Run app.py when the container launches
-CMD ["python", "app.py"]
+# Run as an unprivileged user (it needs to write the SQLite file in /app/instance)
+RUN useradd --system --uid 10001 --no-create-home appuser \
+    && mkdir -p /app/instance && chown appuser /app/instance
+USER appuser
+
+# Non-root processes cannot bind to port 80, so listen on 8080
+ENV PORT=8080
+EXPOSE 8080
+
+# Run main.py when the container launches
+CMD ["python", "main.py"]

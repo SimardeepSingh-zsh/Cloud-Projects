@@ -35,6 +35,7 @@ Follow these steps to deploy the advanced web application:
    
 Apply the Kubernetes Deployment:
 
+kubectl create secret generic webapp-db --from-literal=database-url='postgres://USER:PASSWORD@HOST:5432/mydb'
 kubectl apply -f webapp-deployment.yaml
 Use Terraform to provision the necessary infrastructure:
 
