@@ -14,6 +14,13 @@ spec:
       labels:
         app: custom-scheduler
     spec:
+      serviceAccountName: custom-scheduler-service-account
       containers:
       - name: custom-scheduler
-      image: simarawsdocker/custom-scheduler:latest
+        image: simarawsdocker/custom-scheduler:latest
+        securityContext:
+          allowPrivilegeEscalation: false
+          runAsNonRoot: true
+          runAsUser: 10001
+          capabilities:
+            drop: ["ALL"]

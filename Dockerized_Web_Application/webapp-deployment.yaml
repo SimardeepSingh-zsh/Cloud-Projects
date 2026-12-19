@@ -14,11 +14,21 @@ spec:
       labels:
         app: webapp
     spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        seccompProfile:
+          type: RuntimeDefault
       containers:
       - name: webapp
         image: simarawsdocker/webapp:latest
         ports:
-        - containerPort: 80
+        - containerPort: 8080
+        securityContext:
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop: ["ALL"]
         resources:
           limits:
             cpu: "0.5"
@@ -29,17 +39,23 @@ spec:
         livenessProbe:
           httpGet:
             path: /health
-            port: 80
+            port: 8080
           initialDelaySeconds: 15
           periodSeconds: 10
         readinessProbe:
           httpGet:
             path: /readiness
-            port: 80
+            port: 8080
           initialDelaySeconds: 5
           periodSeconds: 5
         env:
         - name: APP_ENV
           value: production
+        # Keep credentials out of the manifest. Create the secret first:
+        #   kubectl create secret generic webapp-db \
+        #     --from-literal=database-url='postgres://USER:PASSWORD@HOST:5432/mydb'
         - name: DATABASE_URL
-          value: postgres://user:password@database-host:5432/mydb
+          valueFrom:
+            secretKeyRef:
+              name: webapp-db
+              key: database-url

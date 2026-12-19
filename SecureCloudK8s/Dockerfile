@@ -1,5 +1,5 @@
 # Use an official Python runtime as a parent image
-FROM python:3.8-slim-buster as builder
+FROM python:3.12-slim AS builder
 
 # Set the working directory in the container to /app
 WORKDIR /app
@@ -14,7 +14,7 @@ RUN pip install --upgrade pip
 RUN pip install --no-cache-dir -r requirements.txt
 
 # Use multi-stage builds to create a clean, final image
-FROM python:3.8-slim-buster
+FROM python:3.12-slim
 
 # Copy the Python installation from the builder stage
 COPY --from=builder /usr/local /usr/local

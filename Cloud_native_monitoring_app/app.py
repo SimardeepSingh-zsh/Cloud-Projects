@@ -1,3 +1,5 @@
+import os
+
 import psutil
 from flask import Flask, render_template
 
@@ -13,4 +15,6 @@ def index():
     return render_template("index.html", cpu_metric=cpu_metric, mem_metric=mem_metric, message=Message)
 
 if __name__=='__main__':
-    app.run(debug=True, host = '0.0.0.0')
+    # debug=True with host 0.0.0.0 exposes the Werkzeug debugger (code
+    # execution) to the network. Opt in locally with FLASK_DEBUG=1.
+    app.run(debug=os.environ.get('FLASK_DEBUG') == '1', host = '0.0.0.0')
